@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from models.campanha import Campanha
 
 
 @dataclass
@@ -8,6 +9,7 @@ class ResultadoChamada:
     telefone: str
     resultado: str
     duracao: int
+    campanha: Campanha
 
     def chamada_atendida(self) -> bool:
 
@@ -19,3 +21,4 @@ class ResultadoChamada:
         print(f"Telefone: {self.telefone}")
         print(f"Resultado: {self.resultado}")
         print(f"Duração: {self.duracao} segundos")
+        print(f"Campanha: {self.campanha.descricao}")
