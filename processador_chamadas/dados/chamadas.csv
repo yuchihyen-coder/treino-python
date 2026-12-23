@@ -1,0 +1,7 @@
+id,cliente,duracao,status
+1,João,120,Atendida
+2,Maria,0,Não atendida
+3,Pedro,85,Atendida
+4,Ana,60,Atendida
+5,Carlos,0,Não atendida
+6,Mariana,180,Atendida
