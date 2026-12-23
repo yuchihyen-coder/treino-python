@@ -1,1 +1,1 @@
-# Sem dependências externas no momento.
+SQLAlchemy>=2.0,<3.0
