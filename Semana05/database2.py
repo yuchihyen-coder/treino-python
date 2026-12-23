@@ -39,7 +39,8 @@ def desconectar() -> None:
 
 def criar_tabelas() -> None:
     database_engine = conectar()
-    Base.metadata.create_all(database_engine)
+    with database_engine.begin() as connection:
+        Base.metadata.create_all(connection)
 
 
 def inserir_cliente(
