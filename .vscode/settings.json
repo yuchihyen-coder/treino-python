@@ -1,5 +1,12 @@
 {
     "python.analysis.extraPaths": [
         "./call_management"
+    ],
+    "python-envs.pythonProjects": [
+        {
+            "path": "processador_chamadas",
+            "envManager": "ms-python.python:venv",
+            "packageManager": "ms-python.python:pip"
+        }
     ]
 }
