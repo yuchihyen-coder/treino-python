@@ -1,7 +1,7 @@
 import sqlite3
 from pathlib import Path
 
-from sqlalchemy import create_engine, event, select
+from sqlalchemy import create_engine, delete, event, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, selectinload
 
@@ -97,6 +97,63 @@ def pesquisar_cliente(nome: str) -> list[Cliente] | None:
         return None
 
 
+def alterar_cliente(cliente: Cliente) -> bool:
+    if cliente.id is None:
+        return False
+
+    database_engine = conectar()
+
+    try:
+        with Session(database_engine) as session:
+            cliente_existente = session.get(Cliente, cliente.id)
+            if cliente_existente is None:
+                print("Cliente não encontrado")
+                return False
+
+            cliente_existente.nome = cliente.nome
+            cliente_existente.email = cliente.email
+            cliente_existente.telefone = cliente.telefone
+            session.commit()
+            print("Cliente alterado!")
+            return True
+    except Exception as error:
+        print(error)
+        return False
+
+
+def deletar_cliente(id: int) -> bool:
+    database_engine = conectar()
+
+    try:
+        with Session(database_engine) as session:
+            cliente = session.get(Cliente, id)
+            if cliente is None:
+                return False
+
+            session.delete(cliente)
+            session.commit()
+            return True
+    except Exception as error:
+        print(error)
+        return False
+
+
+def deletar_tudo_cliente() -> int:
+    database_engine = conectar()
+
+    try:
+        with Session(database_engine) as session:
+            session.execute(delete(Pedido))
+            resultado = session.execute(delete(Cliente))
+            session.commit()
+            quantidade = resultado.rowcount
+            print(f"Deletou {quantidade} clientes")
+            return quantidade
+    except Exception as error:
+        print(error)
+        return 0
+
+
 def listar_pedidos(cliente_id: int) -> list[Pedido] | None:
     database_engine = conectar()
 
@@ -110,3 +167,44 @@ def listar_pedidos(cliente_id: int) -> list[Pedido] | None:
     except Exception as error:
         print(error)
         return None
+
+
+def alterar_pedido(pedido: Pedido) -> bool:
+    if pedido.id is None:
+        return False
+
+    database_engine = conectar()
+
+    try:
+        with Session(database_engine) as session:
+            pedido_existente = session.get(Pedido, pedido.id)
+            if pedido_existente is None:
+                print("Pedido não encontrado")
+                return False
+
+            pedido_existente.cliente_id = pedido.cliente_id
+            pedido_existente.descricao = pedido.descricao
+            pedido_existente.valor = pedido.valor
+            session.commit()
+            print("Pedido alterado!")
+            return True
+    except Exception as error:
+        print(error)
+        return False
+
+
+def deletar_pedido(id: int) -> bool:
+    database_engine = conectar()
+
+    try:
+        with Session(database_engine) as session:
+            pedido = session.get(Pedido, id)
+            if pedido is None:
+                return False
+
+            session.delete(pedido)
+            session.commit()
+            return True
+    except Exception as error:
+        print(error)
+        return False
