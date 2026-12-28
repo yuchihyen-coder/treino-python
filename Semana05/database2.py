@@ -1,9 +1,9 @@
 import sqlite3
 from pathlib import Path
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, select
 from sqlalchemy.engine import Engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from models import Base, Cliente, Pedido
 
@@ -43,16 +43,11 @@ def criar_tabelas() -> None:
         Base.metadata.create_all(connection)
 
 
-def inserir_cliente(
-    nome: str,
-    email: str,
-    telefone: str,
-) -> int | None:
+def inserir_cliente(cliente: Cliente) -> int | None:
     database_engine = conectar()
 
     try:
         with Session(database_engine) as session:
-            cliente = Cliente(nome=nome, email=email, telefone=telefone)
             session.add(cliente)
             session.commit()
             session.refresh(cliente)
@@ -63,25 +58,55 @@ def inserir_cliente(
         return None
 
 
-def inserir_pedido(
-    cliente_id: int,
-    descricao: str,
-    valor: float,
-) -> int | None:
+def inserir_pedido(pedido: Pedido) -> int | None:
     database_engine = conectar()
 
     try:
         with Session(database_engine) as session:
-            pedido = Pedido(
-                cliente_id=cliente_id,
-                descricao=descricao,
-                valor=valor,
-            )
             session.add(pedido)
             session.commit()
             session.refresh(pedido)
             print("Pedido cadastrado!")
             return pedido.id
+    except Exception as error:
+        print(error)
+        return None
+
+
+def listar_clientes() -> list[Cliente] | None:
+    database_engine = conectar()
+
+    try:
+        with Session(database_engine) as session:
+            statement = select(Cliente)
+            return list(session.scalars(statement).all())
+    except Exception as error:
+        print(error)
+        return None
+
+
+def pesquisar_cliente(nome: str) -> list[Cliente] | None:
+    database_engine = conectar()
+
+    try:
+        with Session(database_engine) as session:
+            statement = select(Cliente).where(Cliente.nome.like(f"%{nome}%"))
+            return list(session.scalars(statement).all())
+    except Exception as error:
+        print(error)
+        return None
+
+
+def listar_pedidos(cliente_id: int) -> list[Pedido] | None:
+    database_engine = conectar()
+
+    try:
+        with Session(database_engine) as session:
+            statement = select(Pedido).options(selectinload(Pedido.cliente))
+            if cliente_id != 0:
+                statement = statement.where(Pedido.cliente_id == cliente_id)
+
+            return list(session.scalars(statement).unique().all())
     except Exception as error:
         print(error)
         return None
