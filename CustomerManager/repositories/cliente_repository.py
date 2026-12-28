@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from contextlib import contextmanager
+from typing import Iterator
+
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from database.connection import SessionLocal
+from models.cliente import Cliente
+
+
+class ClienteNaoEncontradoError(LookupError):
+    pass
+
+
+class ClienteRepositoryError(RuntimeError):
+    pass
+
+
+class ClienteRepository:
+    def __init__(
+        self,
+        session: Session | None = None,
+        session_factory: Callable[[], Session] = SessionLocal,
+    ) -> None:
+        self._session = session
+        self._session_factory = session_factory
+
+    @contextmanager
+    def _session_scope(self) -> Iterator[Session]:
+        session = self._session or self._session_factory()
+        try:
+            yield session
+        except BaseException:
+            session.rollback()
+            raise
+        finally:
+            if self._session is None:
+                session.close()
+
+    def cadastrar(self, cliente: Cliente) -> Cliente:
+        with self._session_scope() as session:
+            try:
+                session.add(cliente)
+                session.commit()
+                session.refresh(cliente)
+                return cliente
+            except SQLAlchemyError as exc:
+                session.rollback()
+                raise ClienteRepositoryError(
+                    "Nao foi possivel cadastrar o cliente."
+                ) from exc
+
+    def obter_por_id(self, id: int) -> Cliente:
+        with self._session_scope() as session:
+            try:
+                cliente = session.get(Cliente, id)
+            except SQLAlchemyError as exc:
+                raise ClienteRepositoryError(
+                    "Nao foi possivel consultar o cliente."
+                ) from exc
+
+            if cliente is None:
+                raise ClienteNaoEncontradoError(
+                    f"Cliente com id {id} nao encontrado."
+                )
+            return cliente
+
+    def listar_todos(self) -> list[Cliente]:
+        with self._session_scope() as session:
+            try:
+                statement = select(Cliente).order_by(Cliente.id)
+                return list(session.scalars(statement).all())
+            except SQLAlchemyError as exc:
+                raise ClienteRepositoryError(
+                    "Nao foi possivel listar os clientes."
+                ) from exc
+
+    def pesquisar_por_nome(self, nome: str) -> list[Cliente]:
+        with self._session_scope() as session:
+            try:
+                statement = (
+                    select(Cliente)
+                    .where(Cliente.nome.ilike(f"%{nome}%"))
+                    .order_by(Cliente.id)
+                )
+                return list(session.scalars(statement).all())
+            except SQLAlchemyError as exc:
+                raise ClienteRepositoryError(
+                    "Nao foi possivel pesquisar os clientes."
+                ) from exc
+
+    def atualizar(
+        self,
+        id: int,
+        dados: Mapping[str, object],
+    ) -> Cliente:
+        allowed_fields = {"nome", "email", "telefone"}
+        unknown_fields = set(dados) - allowed_fields
+        if unknown_fields:
+            fields = ", ".join(sorted(unknown_fields))
+            raise ValueError(f"Campos invalidos para atualizacao: {fields}")
+
+        with self._session_scope() as session:
+            try:
+                cliente = session.get(Cliente, id)
+                if cliente is None:
+                    raise ClienteNaoEncontradoError(
+                        f"Cliente com id {id} nao encontrado."
+                    )
+
+                for field, value in dados.items():
+                    setattr(cliente, field, value)
+
+                session.commit()
+                session.refresh(cliente)
+                return cliente
+            except ClienteNaoEncontradoError:
+                raise
+            except SQLAlchemyError as exc:
+                session.rollback()
+                raise ClienteRepositoryError(
+                    "Nao foi possivel atualizar o cliente."
+                ) from exc
+
+    def excluir(self, id: int) -> None:
+        with self._session_scope() as session:
+            try:
+                cliente = session.get(Cliente, id)
+                if cliente is None:
+                    raise ClienteNaoEncontradoError(
+                        f"Cliente com id {id} nao encontrado."
+                    )
+
+                session.delete(cliente)
+                session.commit()
+            except ClienteNaoEncontradoError:
+                raise
+            except SQLAlchemyError as exc:
+                session.rollback()
+                raise ClienteRepositoryError(
+                    "Nao foi possivel excluir o cliente."
+                ) from exc
