@@ -19,6 +19,7 @@ from repositories.cliente_repository import (
     ClienteNaoEncontradoError,
     ClienteRepository,
 )
+from services.cliente_service import ClienteDadosInvalidosError
 
 
 @pytest.fixture()
@@ -146,4 +147,41 @@ def test_atualizar_com_dados_invalidos(
     cliente = repository.cadastrar(criar_cliente())
 
     with pytest.raises(ValueError):
+        repository.atualizar(cliente.id, dados)
+
+
+@pytest.mark.parametrize(
+    ("nome", "email"),
+    [
+        ("", "valido@example.com"),
+        ("   ", "valido@example.com"),
+        ("Ana Silva", "email-invalido"),
+    ],
+)
+def test_cadastro_com_dados_invalidos(
+    repository: ClienteRepository,
+    nome: str,
+    email: str,
+) -> None:
+    cliente = Cliente(nome=nome, email=email, telefone="11999999999")
+
+    with pytest.raises(ClienteDadosInvalidosError):
+        repository.cadastrar(cliente)
+
+
+@pytest.mark.parametrize(
+    "dados",
+    [
+        {"nome": ""},
+        {"nome": "   "},
+        {"email": "email-invalido"},
+    ],
+)
+def test_atualizacao_com_dados_invalidos(
+    repository: ClienteRepository,
+    dados: dict[str, object],
+) -> None:
+    cliente = repository.cadastrar(criar_cliente())
+
+    with pytest.raises(ClienteDadosInvalidosError):
         repository.atualizar(cliente.id, dados)

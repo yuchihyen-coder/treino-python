@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from database.connection import SessionLocal
 from models.cliente import Cliente
+from services.cliente_service import ClienteDadosInvalidosError, ClienteService
 
 
 class ClienteNaoEncontradoError(LookupError):
@@ -42,6 +43,10 @@ class ClienteRepository:
                 session.close()
 
     def cadastrar(self, cliente: Cliente) -> Cliente:
+        nome, email = ClienteService.validar_cadastro(cliente.nome, cliente.email)
+        cliente.nome = nome
+        cliente.email = email
+
         with self._session_scope() as session:
             try:
                 session.add(cliente)
@@ -112,8 +117,22 @@ class ClienteRepository:
                         f"Cliente com id {id} nao encontrado."
                     )
 
+                nome, email = ClienteService.validar_atualizacao(
+                    dados,
+                    cliente.nome,
+                    cliente.email,
+                )
                 for field, value in dados.items():
+                    if field == "nome":
+                        value = nome
+                    elif field == "email":
+                        value = email
                     setattr(cliente, field, value)
+
+                if "nome" not in dados:
+                    cliente.nome = nome
+                if "email" not in dados:
+                    cliente.email = email
 
                 session.commit()
                 session.refresh(cliente)
