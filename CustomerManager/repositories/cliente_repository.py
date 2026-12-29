@@ -4,7 +4,7 @@ from collections.abc import Callable, Mapping
 from contextlib import contextmanager
 from typing import Iterator
 
-from sqlalchemy import select
+from sqlalchemy import inspect, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -103,7 +103,12 @@ class ClienteRepository:
         id: int,
         dados: Mapping[str, object],
     ) -> Cliente:
-        allowed_fields = {"nome", "email", "telefone"}
+        mapper = inspect(Cliente)
+        allowed_fields = {
+            prop.key
+            for prop in mapper.column_attrs
+            if not any(column.primary_key for column in prop.columns)
+        }
         unknown_fields = set(dados) - allowed_fields
         if unknown_fields:
             fields = ", ".join(sorted(unknown_fields))
