@@ -1,41 +1,58 @@
-from fastapi import FastAPI, status
+from fastapi import FastAPI, Depends, HTTPException, status
+from sqlalchemy.orm import Session
 
-from schemas import ClienteCreate
+from database import Base, engine, get_db
+from schemas import ClienteCreate, ClienteResponse
+from repositories import listar, obter_por_id, cadastrar
+
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
-    title="Minha primeira API",
-    description="API desenvolvida durante o treinamento Python",
+    title="Customer API",
     version="1.0.0"
 )
 
 
-@app.get("/")
-def inicio():
+@app.get(
+    "/clientes",
+    response_model=list[ClienteResponse]
+)
+def listar_clientes(
+    db: Session = Depends(get_db)
+):
 
-    return {
-        "mensagem": "Minha primeira API Python!"
-    }
+    return listar(db)
 
 
-@app.get("/sobre")
-def sobre():
+@app.get(
+    "/clientes/{cliente_id}",
+    response_model=ClienteResponse
+)
+def obter_cliente(
+    cliente_id: int,
+    db: Session = Depends(get_db)
+):
 
-    return {
-        "linguagem": "Python",
-        "framework": "FastAPI",
-        "objetivo": "Aprender desenvolvimento de APIs"
-    }
+    cliente = obter_por_id(db, cliente_id)
+
+    if cliente is None:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Cliente não encontrado"
+        )
+
+    return cliente
 
 
 @app.post(
     "/clientes",
+    response_model=ClienteResponse,
     status_code=status.HTTP_201_CREATED
 )
-def cadastrar_cliente(cliente: ClienteCreate):
+def cadastrar_cliente(
+    dados: ClienteCreate,
+    db: Session = Depends(get_db)
+):
 
-    return {
-        "mensagem": "Cliente recebido com sucesso",
-        "nome": cliente.nome,
-        "email": cliente.email,
-        "telefone": cliente.telefone
-    }
+    return cadastrar(db, dados)
