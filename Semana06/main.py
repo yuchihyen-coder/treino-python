@@ -1,4 +1,6 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, status
+
+from schemas import ClienteCreate
 
 app = FastAPI(
     title="Minha primeira API",
@@ -22,4 +24,18 @@ def sobre():
         "linguagem": "Python",
         "framework": "FastAPI",
         "objetivo": "Aprender desenvolvimento de APIs"
+    }
+
+
+@app.post(
+    "/clientes",
+    status_code=status.HTTP_201_CREATED
+)
+def cadastrar_cliente(cliente: ClienteCreate):
+
+    return {
+        "mensagem": "Cliente recebido com sucesso",
+        "nome": cliente.nome,
+        "email": cliente.email,
+        "telefone": cliente.telefone
     }
