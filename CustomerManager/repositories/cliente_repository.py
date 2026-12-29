@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from database.connection import SessionLocal
 from models.cliente import Cliente
+from models.pedido import Pedido
 from services.cliente_service import ClienteDadosInvalidosError, ClienteService
 
 
@@ -82,6 +83,20 @@ class ClienteRepository:
             except SQLAlchemyError as exc:
                 raise ClienteRepositoryError(
                     "Nao foi possivel listar os clientes."
+                ) from exc
+
+    def listar_sem_pedidos(self) -> list[Cliente]:
+        with self._session_scope() as session:
+            try:
+                statement = (
+                    select(Cliente)
+                    .where(~Cliente.pedidos.any())
+                    .order_by(Cliente.id)
+                )
+                return list(session.scalars(statement).all())
+            except SQLAlchemyError as exc:
+                raise ClienteRepositoryError(
+                    "Nao foi possivel listar os clientes sem pedidos."
                 ) from exc
 
     def pesquisar_por_nome(self, nome: str) -> list[Cliente]:
@@ -158,6 +173,15 @@ class ClienteRepository:
                     raise ClienteNaoEncontradoError(
                         f"Cliente com id {id} nao encontrado."
                     )
+
+                pedidos = list(
+                    session.scalars(
+                        select(Pedido).where(Pedido.cliente_id == id)
+                    ).all()
+                )
+                for pedido in pedidos:
+                    session.delete(pedido)
+                session.flush()
 
                 session.delete(cliente)
                 session.commit()
