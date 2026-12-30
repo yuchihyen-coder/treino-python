@@ -24,3 +24,20 @@ def cadastrar(db: Session, dados: ClienteCreate):
     db.refresh(cliente)
 
     return cliente
+
+
+def atualizar(db: Session, cliente: Cliente, dados: dict):
+
+    for campo, valor in dados.items():
+        setattr(cliente, campo, valor)
+
+    db.commit()
+    db.refresh(cliente)
+
+    return cliente
+
+
+def excluir(db: Session, cliente: Cliente):
+
+    db.delete(cliente)
+    db.commit()
