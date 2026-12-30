@@ -5,26 +5,12 @@ from database import Base
 
 
 class Cliente(Base):
-
     __tablename__ = "clientes"
 
-    id: Mapped[int] = mapped_column(
-        primary_key=True,
-        index=True
-    )
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
 
-    nome: Mapped[str] = mapped_column(
-        String(100),
-        nullable=False
-    )
+    nome: Mapped[str] = mapped_column(String(100), nullable=False)
 
-    email: Mapped[str] = mapped_column(
-        String(150),
-        unique=True,
-        nullable=False
-    )
+    email: Mapped[str] = mapped_column(String(150), unique=True, nullable=False)
 
-    telefone: Mapped[str] = mapped_column(
-        String(20),
-        nullable=False
-    )
+    telefone: Mapped[str] = mapped_column(String(20), nullable=False)

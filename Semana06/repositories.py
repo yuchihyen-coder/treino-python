@@ -7,9 +7,7 @@ from schemas import ClienteCreate
 
 def listar(db: Session):
 
-    return db.scalars(
-        select(Cliente).order_by(Cliente.nome)
-    ).all()
+    return db.scalars(select(Cliente).order_by(Cliente.nome)).all()
 
 
 def obter_por_id(db: Session, cliente_id: int):
@@ -19,11 +17,7 @@ def obter_por_id(db: Session, cliente_id: int):
 
 def cadastrar(db: Session, dados: ClienteCreate):
 
-    cliente = Cliente(
-        nome=dados.nome,
-        email=str(dados.email),
-        telefone=dados.telefone
-    )
+    cliente = Cliente(nome=dados.nome, email=str(dados.email), telefone=dados.telefone)
 
     db.add(cliente)
     db.commit()
